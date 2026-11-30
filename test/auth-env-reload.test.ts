@@ -51,7 +51,7 @@ test('usa el access vivo del .env sin gastar el refresh_token', async () => {
     assert.equal(await getAccessToken(), 'access-del-disco')
     assert.equal(mock.bodies.length, 0, 'no debe llamar a /oauth/token')
   } finally { mock.restore() }
-}
+})
 
 test('acepta ML_ACCESS_TOKEN_EXPIRES_AT en milisegundos', async () => {
   const expMs = Date.now() + HOUR_S * 1000
@@ -62,7 +62,7 @@ test('acepta ML_ACCESS_TOKEN_EXPIRES_AT en milisegundos', async () => {
     assert.equal(await getAccessToken(), 'access-ms')
     assert.equal(mock.bodies.length, 0)
   } finally { mock.restore() }
-}
+})
 
 test('si el access del disco vence en menos de 5 min, refresca con el refresh_token del disco y persiste el vencimiento', async () => {
   const exp = Math.floor(Date.now() / 1000) + 60
@@ -79,7 +79,7 @@ test('si el access del disco vence en menos de 5 min, refresca con el refresh_to
     const now = Math.floor(Date.now() / 1000)
     assert.ok(savedExp >= now + 21600 - 5 && savedExp <= now + 21600 + 5, 'vencimiento en epoch segundos')
   } finally { mock.restore() }
-}
+})
 
 test('tras un 401 no reusa el access del disco aunque diga que sigue vivo', async () => {
   const exp = Math.floor(Date.now() / 1000) + HOUR_S
@@ -92,7 +92,7 @@ test('tras un 401 no reusa el access del disco aunque diga que sigue vivo', asyn
     assert.equal(await getAccessToken(), 'access-tras-401')
     assert.equal(mock.bodies.length, 1)
   } finally { mock.restore() }
-}
+})
 
 test('tras un 401 sí toma un access nuevo que otro proceso dejó en el disco', async () => {
   const exp = Math.floor(Date.now() / 1000) + HOUR_S
