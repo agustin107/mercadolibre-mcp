@@ -23,7 +23,8 @@
 //   - persistencia local: si hay ML_ENV_FILE / .env.local, el access/refresh rotado
 //     se escribe ahí (env-file.ts).
 
-import { persistEnvVar } from './env-file.js'
+import { persistEnvVar, resolveEnvFilePath } from './env-file.js'
+import { existsSync, readFileSync } from 'node:fs'
 import type { MLConfig, TokenData } from './types.js'
 import {
   isSupabaseModeEnabled,
@@ -48,6 +49,18 @@ let refreshInflight: Promise<TokenData> | null = null
 let rotatedRefreshToken: string | null = null
 /** Tras un 401, no reusar ML_ACCESS_TOKEN stale; ir a auto-refresh. */
 let skipDirectToken = false
+/** Access tokens que ML rechazó con 401: no se reusan aunque el disco diga que siguen vivos. */
+const rejectedAccessTokens = new Set<string>()
+
+/** Relee access/refresh del disco antes de refrescar (el script kitmaq_sync puede haber rotado). */
+function reloadFromEnvFile(): void {
+  const filePath = resolveEnvFilePath()
+  if (!filePath || !existsSync(filePath)) return
+  for (const line of readFileSync(filePath, 'utf8').split('\n')) {
+    const m = line.match(/^(ML_ACCESS_TOKEN|ML_REFRESH_TOKEN|ML_ACCESS_TOKEN_EXPIRES_AT)=(.*)$/)
+    if (m) process.env[m[1]] = m[2].trim()
+  }
+}
 
 export function getConfig(): MLConfig {
   const clientId = process.env.ML_CLIENT_ID || ''
@@ -109,6 +122,17 @@ export async function getAccessToken(): Promise<string> {
  * (que ya envuelve a este flujo) protege la carrera.
  */
 async function refreshTokenFlow(): Promise<TokenData> {
+  reloadFromEnvFile()
+  // Si el access del disco sigue vivo (>5 min), usarlo sin gastar el refresh_token.
+  // ML_ACCESS_TOKEN_EXPIRES_AT del script es epoch seconds; tolerar ms también.
+  let expiresMs = Number(process.env.ML_ACCESS_TOKEN_EXPIRES_AT || 0)
+  if (expiresMs > 0 && expiresMs < 1e12) expiresMs *= 1000
+  const diskAccess = process.env.ML_ACCESS_TOKEN || ''
+  if (diskAccess && !rejectedAccessTokens.has(diskAccess) && expiresMs > Date.now() + REFRESH_MARGIN_MS) {
+    cachedToken = { accessToken: diskAccess, expiresAt: expiresMs }
+    skipDirectToken = false
+    return cachedToken
+  }
   const config = getConfig()
 
   if (!config.clientId || !config.clientSecret || !config.refreshToken) {
@@ -187,6 +211,7 @@ async function callMlRefresh(config: MLConfig): Promise<TokenData> {
 
   skipDirectToken = false
   persistEnvVar('ML_ACCESS_TOKEN', data.access_token)
+  persistEnvVar('ML_ACCESS_TOKEN_EXPIRES_AT', String(Math.floor(Date.now() / 1000) + Number(data.expires_in || 21600)))
 
   if (data.refresh_token && data.refresh_token !== config.refreshToken) {
     process.env.ML_REFRESH_TOKEN = data.refresh_token
@@ -203,6 +228,8 @@ async function callMlRefresh(config: MLConfig): Promise<TokenData> {
 }
 
 export function clearTokenCache(): void {
+  if (cachedToken) rejectedAccessTokens.add(cachedToken.accessToken)
+  if (process.env.ML_ACCESS_TOKEN) rejectedAccessTokens.add(process.env.ML_ACCESS_TOKEN)
   cachedToken = null
   refreshInflight = null
   rotatedRefreshToken = null
