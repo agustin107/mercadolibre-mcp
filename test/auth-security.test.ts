@@ -4,12 +4,21 @@
 //   B2 — jamás se loguea el valor del token, ni truncado.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 function setStandaloneEnv() {
   process.env.ML_CLIENT_ID = 'test-client-id'
   process.env.ML_CLIENT_SECRET = 'test-client-secret'
   process.env.ML_REFRESH_TOKEN = 'TG-refresh-token-real-secreto-1234567890'
   delete process.env.ML_ACCESS_TOKEN
+  delete process.env.ML_ACCESS_TOKEN_EXPIRES_AT
+  // auth.ts relee el access del .env antes de refrescar: cada test arranca con un
+  // archivo vacío propio para que el token que persistió el test anterior no lo tape.
+  const file = join(mkdtempSync(join(tmpdir(), 'ml-mcp-auth-test-')), '.env.local')
+  writeFileSync(file, '', 'utf8')
+  process.env.ML_ENV_FILE = file
   delete process.env.SUPABASE_URL
   delete process.env.NEXT_PUBLIC_SUPABASE_URL
   delete process.env.SUPABASE_SERVICE_KEY
