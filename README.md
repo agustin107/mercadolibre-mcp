@@ -101,6 +101,10 @@ Guía OAuth (scopes `read` + `write` + `offline_access`): **[docs/CONFIGURACION-
 }
 ```
 
+### Box de KitMaq: siempre la última `main`
+
+En el box, el conector arranca con `scripts/run-mcp-box.sh`. El script actualiza el clon a `origin/main`, compila si hace falta y corre `dist/`. Si algo falla, sigue con el último build bueno. El detalle, las variables y el rollback (`ML_MCP_PIN`, `ML_MCP_AUTOUPDATE=0`) están en [docs/LANZADOR-BOX.md](docs/LANZADOR-BOX.md).
+
 ### Escrituras del motor de KitMaq (`KITMAQ_ESCRITURAS_MOTOR`)
 
 Precio, stock, altas/pausas/cierres y contenido de las publicaciones (título, descripción, atributos, fotos) los escribe el runner del sistema interno de KitMaq, con vista previa, OK y tope por corrida. Para que una sesión no deje MercadoLibre distinto del motor, estas tools **se niegan por defecto** y devuelven un mensaje que dice dónde hacer el cambio:

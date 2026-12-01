@@ -4,6 +4,9 @@ Todas las versiones de `@agustin107/mercadolibre-mcp` en orden inverso.
 
 ## [Unreleased]
 
+### Added
+- `scripts/run-mcp-box.sh`: lanzador del box de KitMaq (antes vivía fuera del repo). Al arrancar actualiza a `origin/main` con lock, compila en un directorio temporal si cambió el commit, sigue con el último `dist/` bueno si algo falla (avisa solo por stderr) y hace `exec node dist/index.js`. Rollback con `ML_MCP_PIN` o `ML_MCP_AUTOUPDATE=0`. Ver `docs/LANZADOR-BOX.md`. Tests en `test/run-mcp-box.test.ts`.
+
 ### Changed
 - **Cambio de comportamiento por defecto:** las tools que escriben campos del motor de precios de KitMaq (`update_price`, `update_stock`, `batch_update_stock_price`, `update_item`, `create_item`, `close_item`, `update_attributes`) se niegan antes de llamar a la API y explican dónde se hace el cambio (sistema interno, POSBerry, runner). Para volver al comportamiento anterior: `KITMAQ_ESCRITURAS_MOTOR=permitir`. El candado vive en `src/tool-guard.ts` (`guardServer`).
 
