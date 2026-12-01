@@ -7,3 +7,7 @@ reports/
 
 *.bak*
 .tmp*
+# Lanzador del box (scripts/run-mcp-box.sh): estado, lock y copias previas
+/.launcher/
+/dist-prev/
+/node_modules-prev/
